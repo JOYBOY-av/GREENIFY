@@ -1,18 +1,12 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
+const sgMail = require('@sendgrid/mail');
 const db = require('../db');
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
-  family: 4, // Force IPv4
-  auth: {
-    user: process.env.SMTP_EMAIL,
-    pass: process.env.SMTP_PASS
-  }
-});
+// Set SendGrid API Key (this needs to be added in Render environment variables)
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+}
 
 exports.register = async (req, res) => {
   if (!req.body) {
@@ -54,14 +48,14 @@ exports.register = async (req, res) => {
     console.log(`[DEBUG] Signup OTP for ${email}: ${otp}`);
     console.log(`========================================\n`);
 
-    const mailOptions = {
+    const msg = {
       from: process.env.SMTP_EMAIL,
       to: email,
       subject: 'Greenify - Verify Your Account',
       html: `<p>Hi ${name},</p><p>Your signup verification OTP is <strong>${otp}</strong>.</p><p>It is valid for 10 minutes.</p>`
     };
 
-    await transporter.sendMail(mailOptions);
+    await sgMail.send(msg);
     res.status(200).json({ msg: 'Verification OTP sent to your email.' });
 
   } catch (err) {
@@ -210,7 +204,7 @@ exports.sendChangeOtp = async (req, res) => {
     );
     console.log(`\n[DEBUG] Change-password OTP for ${user.email}: ${otp}\n`);
     const maskedEmail = user.email.replace(/(.{2})(.*)(@.*)/, (_, a, b, c) => a + b.replace(/./g, '*') + c);
-    await transporter.sendMail({
+    await sgMail.send({
       from: process.env.SMTP_EMAIL,
       to: user.email,
       subject: 'Greenify — Change Password OTP',

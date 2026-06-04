@@ -1,18 +1,12 @@
 const crypto = require('crypto');
 const bcrypt = require('bcrypt');
-const nodemailer = require('nodemailer');
+const sgMail = require('@sendgrid/mail');
 const db = require('../db');
 
-const transporter = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
-  family: 4, // Force IPv4
-  auth: {
-    user: process.env.SMTP_EMAIL,
-    pass: process.env.SMTP_PASS
-  }
-});
+// Set SendGrid API Key (this needs to be added in Render environment variables)
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+}
 
 exports.forgotPassword = async (req, res) => {
   if (!req.body) {
@@ -45,7 +39,7 @@ exports.forgotPassword = async (req, res) => {
       html: `<p>Hi ${user.name},</p><p>Your password reset OTP is <strong>${otp}</strong>.</p><p>It is valid for 10 minutes.</p>`
     };
 
-    await transporter.sendMail(mailOptions);
+    await sgMail.send(mailOptions);
     res.json({ msg: 'If the email exists, an OTP has been sent.' });
   } catch (err) {
     console.error('Error in forgot password:', err);
