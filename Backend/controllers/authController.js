@@ -138,16 +138,19 @@ exports.login = async (req, res) => {
       user: { id: user.id }
     };
 
-    jwt.sign(
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET is not defined in environment variables');
+    }
+
+    const token = jwt.sign(
       payload,
       process.env.JWT_SECRET,
-      { expiresIn: '7d' },
-      (err, token) => {
-        if (err) throw err;
-        delete user.password;
-        res.json({ token, user });
-      }
+      { expiresIn: '7d' }
     );
+
+    delete user.password;
+    return res.json({ token, user });
+
   } catch (err) {
     console.error(err.message);
     res.status(500).send('Server Error');

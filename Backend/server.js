@@ -18,23 +18,23 @@ app.get('/', (req, res) => {
 
 const authRoutes = require('./routes/auth');
 const actionRoutes = require('./routes/actions');
-const verifyRoutes = require('./routes/verify');
 const dashboardRoutes = require('./routes/dashboard');
 const leaderboardRoutes = require('./routes/leaderboard');
 const passwordResetRoutes = require('./routes/passwordReset');
 const badgesRoutes = require('./routes/badges');
 const profileRoutes = require('./routes/profile');
 const adminRoutes = require('./routes/admin');
+const verifyRoutes = require('./routes/verify');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/actions', actionRoutes);
-app.use('/api/verify', verifyRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 app.use('/api/auth/reset', passwordResetRoutes);
 app.use('/api/badges', badgesRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/verify', verifyRoutes);
 
 const PORT = process.env.PORT || 5000;
 
