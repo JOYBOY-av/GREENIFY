@@ -4,7 +4,10 @@ const nodemailer = require('nodemailer');
 const db = require('../db');
 
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: 'smtp.gmail.com',
+  port: 465,
+  secure: true,
+  family: 4, // Force IPv4
   auth: {
     user: process.env.SMTP_EMAIL,
     pass: process.env.SMTP_PASS
