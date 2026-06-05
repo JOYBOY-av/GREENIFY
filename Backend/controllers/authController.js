@@ -1,7 +1,18 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const sgMail = require('@sendgrid/mail');
+const { OAuth2Client } = require('google-auth-library');
 const db = require('../db');
+
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+async function verifyGoogleToken(token) {
+  const ticket = await client.verifyIdToken({
+    idToken: token,
+    audience: process.env.GOOGLE_CLIENT_ID,
+  });
+  return ticket.getPayload();
+}
 
 // Set SendGrid API Key (this needs to be added in Render environment variables)
 if (process.env.SENDGRID_API_KEY) {
@@ -237,6 +248,96 @@ exports.verifyOtpAndReset = async (req, res) => {
   } catch (err) {
     console.error(err.message);
     res.status(500).send('Server Error');
+  }
+};
+
+exports.googleLogin = async (req, res) => {
+  const { idToken } = req.body;
+  if (!idToken) {
+    return res.status(400).json({ msg: 'Google ID Token is missing' });
+  }
+
+  try {
+    const payload = await verifyGoogleToken(idToken);
+    const { email } = payload;
+
+    // Check if user exists
+    const userResult = await db.query('SELECT * FROM users WHERE email = $1', [email]);
+    if (userResult.rows.length === 0) {
+      // User doesn't exist, we send back details to let the frontend initiate the registration
+      return res.status(404).json({
+        msg: 'User not registered. Please complete registration.',
+        email,
+        name: payload.name,
+        isNewUser: true
+      });
+    }
+
+    const user = userResult.rows[0];
+
+    // Create JWT payload
+    const jwtPayload = { user: { id: user.id } };
+    const token = jwt.sign(jwtPayload, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    delete user.password;
+    return res.json({ token, user });
+  } catch (err) {
+    console.error('Error in googleLogin:', err);
+    return res.status(500).json({ msg: 'Google login failed' });
+  }
+};
+
+exports.googleRegister = async (req, res) => {
+  const { idToken, college, password } = req.body;
+  if (!idToken || !college || !password) {
+    return res.status(400).json({ msg: 'All fields are required' });
+  }
+
+  try {
+    const payload = await verifyGoogleToken(idToken);
+    const { email, name } = payload;
+
+    // Check if user already exists
+    const userCheck = await db.query('SELECT * FROM users WHERE email = $1', [email]);
+    if (userCheck.rows.length > 0) {
+      const existingUser = userCheck.rows[0];
+      if (existingUser.is_verified) {
+        return res.status(400).json({ msg: 'User already exists' });
+      } else {
+        // Update user if they signed up previously but were unverified
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
+        await db.query(
+          'UPDATE users SET name = $1, college = $2, password = $3, is_verified = true, reset_otp = NULL, reset_otp_expires = NULL WHERE id = $4',
+          [name, college, hashedPassword, existingUser.id]
+        );
+        const jwtPayload = { user: { id: existingUser.id } };
+        const token = jwt.sign(jwtPayload, process.env.JWT_SECRET, { expiresIn: '7d' });
+        
+        delete existingUser.password;
+        existingUser.is_verified = true;
+        return res.json({ token, user: existingUser });
+      }
+    }
+
+    // Hash the password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create new user
+    const newUser = await db.query(
+      'INSERT INTO users (name, email, college, password, is_verified) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, email, college, role, created_at',
+      [name, email, college, hashedPassword, true]
+    );
+
+    const user = newUser.rows[0];
+    const jwtPayload = { user: { id: user.id } };
+    const token = jwt.sign(jwtPayload, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+    return res.json({ token, user });
+  } catch (err) {
+    console.error('Error in googleRegister:', err);
+    return res.status(500).json({ msg: 'Google registration failed' });
   }
 };
 

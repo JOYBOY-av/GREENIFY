@@ -4,6 +4,7 @@ import api from '../api/axios';
 import { AuthContext } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import PasswordField from '../components/PasswordField';
+import { GoogleLogin } from '@react-oauth/google';
 
 const Login = () => {
   const [formData, setFormData] = useState({ email: '', password: '' });
@@ -28,6 +29,38 @@ const Login = () => {
       }
     } catch (err) {
       setErrorMsg(err.response?.data?.msg || 'Invalid Credentials');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await api.post('/auth/google-login', { idToken: credentialResponse.credential });
+      login(res.data.token, res.data.user);
+      toast.success('Welcome back!');
+      if (res.data.user.role === 'admin') {
+        navigate('/admin/dashboard');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      if (err.response?.status === 404 && err.response?.data?.isNewUser) {
+        toast.success('Google authenticated! Please complete your profile.');
+        navigate('/register', {
+          state: {
+            googleData: {
+              email: err.response.data.email,
+              name: err.response.data.name,
+              idToken: credentialResponse.credential
+            }
+          }
+        });
+      } else {
+        setErrorMsg(err.response?.data?.msg || 'Google Sign-In failed');
+      }
     } finally {
       setLoading(false);
     }
@@ -73,6 +106,27 @@ const Login = () => {
               </button>
             </div>
           </form>
+
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-emerald-200"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="px-2 bg-emerald-50 text-gray-500">Or continue with</span>
+            </div>
+          </div>
+
+          <div className="flex justify-center">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => setErrorMsg('Google Sign-In failed')}
+              theme="outline"
+              size="large"
+              text="signin_with"
+              shape="rectangular"
+              width="100%"
+            />
+          </div>
           
           <div className="mt-6 text-center">
             <Link to="/register" className="text-sm text-green-600 hover:text-green-500 font-medium">
