@@ -14,7 +14,7 @@ export const AuthProvider = ({ children }) => {
         try {
           const res = await api.get('/auth/me');
           setUser(res.data);
-          // If admin, keep adminToken in sync automatically
+          
           if (res.data.role === 'admin') {
             localStorage.setItem('adminToken', token);
             localStorage.setItem('adminUser', JSON.stringify(res.data));
@@ -34,7 +34,7 @@ export const AuthProvider = ({ children }) => {
   const login = (token, userData) => {
     localStorage.setItem('token', token);
     setUser(userData);
-    // If admin, also set adminToken so admin panel is accessible without re-login
+    
     if (userData?.role === 'admin') {
       localStorage.setItem('adminToken', token);
       localStorage.setItem('adminUser', JSON.stringify(userData));

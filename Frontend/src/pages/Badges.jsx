@@ -210,7 +210,7 @@ const Badges = () => {
         )}
       </div>
 
-      {/* Filters */}
+      
       <div className="flex justify-center gap-2 mb-8">
         <button onClick={() => setFilter('all')} className={filterBtnClass('all')}>All</button>
         <button onClick={() => setFilter('achieved')} className={filterBtnClass('achieved')}>
@@ -221,7 +221,7 @@ const Badges = () => {
         </button>
       </div>
 
-      {/* Grid */}
+      
       {filteredCategories.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
           <div className="text-gray-300 mb-4 flex justify-center">

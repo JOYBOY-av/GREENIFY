@@ -279,14 +279,13 @@ const Landing = () => {
             transition={{ delay: 0.3 }}
             className="inline-flex items-center gap-2 bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm font-semibold px-6 py-2.5 rounded-full mb-10 shadow-sm bg-white/80 backdrop-blur-md"
           >
-            <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
             Building the Future of Sustainability
           </motion.div>
 
           <h1 className="text-6xl md:text-8xl lg:text-9xl font-black text-gray-900 tracking-tight mb-8 leading-[1.1] relative z-10">
-            Cultivate Your <br />
+            Make Your <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 to-green-700">
-              Green Impact
+              Green Choices Count
             </span>
           </h1>
 
@@ -353,7 +352,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* --- Section 2: Why Sustainability Matters --- */}
       <section className="py-24 md:py-32 px-4 relative z-10">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-12 md:gap-16 relative z-10">
           <div className="flex-1 text-center md:text-left bg-white/40 backdrop-blur-md p-10 rounded-[3rem] shadow-sm">
@@ -389,13 +387,12 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* --- Section 3: How It Works --- */}
       <section className="py-24 md:py-32 px-4 bg-emerald-900/95 backdrop-blur-md text-white rounded-[3rem] md:rounded-[4rem] mx-4 relative z-10 my-10 shadow-2xl overflow-hidden">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16 relative z-10">
           <div className="flex-1 w-full">
             <h2 className="text-4xl md:text-6xl font-black mb-12 md:mb-16 text-center md:text-left">How It Works</h2>
             <StepItem number="1" title="Log Your Eco-Action" description="Simply record your sustainable choices in seconds using our intuitive interface." delay={0.1} />
-            <StepItem number="2" title="AI Evaluates Impact" description="Our system calculates the environmental value and points for your deed." delay={0.2} />
+            <StepItem number="2" title="Smart Impact Tracking" description="We automatically calculate the environmental value and points for your deed." delay={0.2} />
             <StepItem number="3" title="Earn Points & Badges" description="Gain XP, unlock beautiful badges, and watch your virtual forest grow." delay={0.3} />
             <StepItem number="4" title="Climb the Leaderboard" description="Compete with peers and see who is making the biggest difference." delay={0.4} />
           </div>
@@ -412,7 +409,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* --- Section 4: Gamification --- */}
       <section className="py-24 md:py-32 px-4 relative z-10">
         <div className="max-w-7xl mx-auto text-center relative z-10">
           <div className="bg-white/40 backdrop-blur-md rounded-3xl p-8 max-w-3xl mx-auto shadow-sm mb-16">
@@ -446,7 +442,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* --- Section 5: Global Impact --- */}
       <section className="py-24 md:py-32 px-4 relative z-10 overflow-hidden">
         <div className="max-w-7xl mx-auto text-center relative z-10">
           <div className="bg-white/40 backdrop-blur-md rounded-3xl p-8 max-w-3xl mx-auto shadow-sm mb-16">
@@ -456,7 +451,6 @@ const Landing = () => {
             </p>
           </div>
           <div className="relative h-64 md:h-96 flex items-center justify-center">
-            {/* Abstract connected map lines */}
             <svg viewBox="0 0 800 400" className="w-full max-w-4xl opacity-20 absolute inset-0 m-auto">
               <path d="M150 150 Q 200 100 250 150 T 350 150 T 450 150 T 550 150 T 650 150" fill="none" stroke="#059669" strokeWidth="4" />
               <path d="M100 250 Q 150 200 200 250 T 300 250 T 400 250 T 500 250 T 600 250" fill="none" stroke="#059669" strokeWidth="4" />
@@ -482,7 +476,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* --- Section 6: Final CTA --- */}
       <section className="py-24 md:py-40 px-4 relative z-10">
         <div className="max-w-5xl mx-auto text-center bg-emerald-50/90 backdrop-blur-lg rounded-[3rem] md:rounded-[4rem] p-10 md:p-32 border border-emerald-200 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 left-0 w-32 h-32 bg-emerald-300/40 rounded-full blur-3xl"></div>
@@ -520,7 +513,6 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* --- Footer (Simple) --- */}
       <footer className="py-10 px-4 text-center text-gray-500 border-t border-gray-200 relative z-10 bg-[#fcfdfa]/80 backdrop-blur-md">
         <p className="font-medium">© 2026 Greenify. Cultivating a sustainable future, one action at a time.</p>
       </footer>

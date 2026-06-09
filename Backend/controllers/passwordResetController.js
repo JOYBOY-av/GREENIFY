@@ -3,7 +3,7 @@ const bcrypt = require('bcrypt');
 const sgMail = require('@sendgrid/mail');
 const db = require('../db');
 
-// Set SendGrid API Key (this needs to be added in Render environment variables)
+
 if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 }

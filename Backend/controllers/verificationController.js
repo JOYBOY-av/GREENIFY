@@ -51,7 +51,7 @@ exports.verifyAction = async (req, res) => {
     };
 
     let extractedData = {};
-    let aiResult = { confidence_score: 50, explanation: "No proof provided." }; // Default if no file
+    let aiResult = { confidence_score: 50, explanation: "No proof provided." }; 
     let proofUrl = null;
 
     if (file) {
@@ -83,7 +83,7 @@ exports.verifyAction = async (req, res) => {
         aiResult.explanation = "Your trust score is too low to submit actions without proof. Please upload an image.";
       } else {
 
-        aiResult.confidence_score = 100; // Force verify
+        aiResult.confidence_score = 100; 
         aiResult.explanation = "Action verified based on trust, but earned reduced points since no proof was provided.";
         actionType.points = Math.max(1, Math.floor(actionType.points * 0.2));
       }

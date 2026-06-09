@@ -14,7 +14,7 @@ async function verifyGoogleToken(token) {
   return ticket.getPayload();
 }
 
-// Set SendGrid API Key (this needs to be added in Render environment variables)
+
 if (process.env.SENDGRID_API_KEY) {
   sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 }
@@ -261,10 +261,10 @@ exports.googleLogin = async (req, res) => {
     const payload = await verifyGoogleToken(idToken);
     const { email } = payload;
 
-    // Check if user exists
+    
     const userResult = await db.query('SELECT * FROM users WHERE email = $1', [email]);
     if (userResult.rows.length === 0) {
-      // User doesn't exist, we send back details to let the frontend initiate the registration
+      
       return res.status(404).json({
         msg: 'User not registered. Please complete registration.',
         email,
@@ -275,7 +275,7 @@ exports.googleLogin = async (req, res) => {
 
     const user = userResult.rows[0];
 
-    // Create JWT payload
+    
     const jwtPayload = { user: { id: user.id } };
     const token = jwt.sign(jwtPayload, process.env.JWT_SECRET, { expiresIn: '7d' });
 
@@ -297,14 +297,14 @@ exports.googleRegister = async (req, res) => {
     const payload = await verifyGoogleToken(idToken);
     const { email, name } = payload;
 
-    // Check if user already exists
+    
     const userCheck = await db.query('SELECT * FROM users WHERE email = $1', [email]);
     if (userCheck.rows.length > 0) {
       const existingUser = userCheck.rows[0];
       if (existingUser.is_verified) {
         return res.status(400).json({ msg: 'User already exists' });
       } else {
-        // Update user if they signed up previously but were unverified
+        
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
         await db.query(
@@ -320,11 +320,11 @@ exports.googleRegister = async (req, res) => {
       }
     }
 
-    // Hash the password
+    
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Create new user
+    
     const newUser = await db.query(
       'INSERT INTO users (name, email, college, password, is_verified) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, email, college, role, created_at',
       [name, email, college, hashedPassword, true]

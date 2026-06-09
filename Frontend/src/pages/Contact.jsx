@@ -28,7 +28,7 @@ const Contact = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Contact Info Cards */}
+        
         <div className="flex flex-col gap-4">
           <a
             href="tel:8081704559"
@@ -64,7 +64,7 @@ const Contact = () => {
           </div>
         </div>
 
-        {/* Contact Form */}
+        
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
           <h2 className="text-lg font-bold text-gray-900 mb-5">Send a Message</h2>
           <form onSubmit={handleSubmit} className="space-y-4">
