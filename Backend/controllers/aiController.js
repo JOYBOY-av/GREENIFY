@@ -5,7 +5,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 exports.analyzeAction = async (req, res) => {
   const { description } = req.body;
 
-  if (!description || description.trim() === '') {
+  if (typeof description !== 'string' || description.length > 2000 || description.trim() === '') {
     return res.status(400).json({ error: 'Description is required' });
   }
 
@@ -41,7 +41,14 @@ Respond ONLY with valid JSON using exactly this structure, with no markdown form
     const jsonString = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
     const jsonResult = JSON.parse(jsonString);
 
-    res.json(jsonResult);
+    const { category, points, description: summary, message, suggestion } = jsonResult;
+    const validPoints = category === 'eco_friendly' ? points >= 10 && points <= 30 : points === 0;
+    if (!['eco_friendly', 'neutral', 'harmful'].includes(category) ||
+        !Number.isInteger(points) || !validPoints ||
+        ![summary, message, suggestion].every(value => typeof value === 'string')) {
+      throw new Error('Invalid analysis result');
+    }
+    res.json({ category, points, description: summary, message, suggestion });
   } catch (err) {
     console.error('AI Analysis Error:', err);
     res.status(500).json({ error: 'Failed to analyze action. Please try again.' });

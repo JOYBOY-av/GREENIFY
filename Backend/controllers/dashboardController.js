@@ -12,15 +12,15 @@ exports.getDashboard = async (req, res) => {
       SELECT SUM(COALESCE(ua.earned_points, at.points)) as total_points
       FROM user_actions ua
       JOIN action_types at ON ua.action_type_id = at.id
-      WHERE ua.user_id = $1
+      WHERE ua.user_id = $1 AND ua.status = 'verified'
     `, [userId]);
     const total_points = parseInt(pointsRes.rows[0].total_points || 0);
 
     const recentRes = await db.query(`
-      SELECT ua.id, ua.note, ua.logged_at, ua.status, ua.ai_explanation, at.name, COALESCE(ua.earned_points, at.points) as points, at.icon
+      SELECT ua.id, ua.note, ua.logged_at, ua.status, ua.ai_explanation, at.name, CASE WHEN ua.status = 'verified' THEN COALESCE(ua.earned_points, at.points) ELSE 0 END as points, at.icon
       FROM user_actions ua
       JOIN action_types at ON ua.action_type_id = at.id
-      WHERE ua.user_id = $1
+      WHERE ua.user_id = $1 AND ua.status = 'verified'
       ORDER BY ua.logged_at DESC
       LIMIT 5
     `, [userId]);
@@ -38,7 +38,7 @@ exports.getDashboard = async (req, res) => {
     const streakRes = await db.query(`
       SELECT COUNT(DISTINCT DATE(logged_at)) as days_active
       FROM user_actions
-      WHERE user_id = $1 AND logged_at >= NOW() - INTERVAL '7 days'
+      WHERE user_id = $1 AND status = 'verified' AND logged_at >= NOW() - INTERVAL '7 days'
     `, [userId]);
 
     const streak = parseInt(streakRes.rows[0].days_active || 0);

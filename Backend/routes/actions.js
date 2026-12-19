@@ -6,8 +6,10 @@ const auth = require('../middleware/auth');
 const aiController = require('../controllers/aiController');
 
 router.get('/types', auth, actionsController.getActionTypes);
-router.post('/analyze', auth, aiController.analyzeAction);
-router.post('/', auth, actionsController.logAction);
+router.post('/analyze', auth, require('express-rate-limit')({
+  windowMs: 60000, limit: 10, keyGenerator: req => String(req.user.id)
+}), aiController.analyzeAction);
+router.post('/', auth, require('../controllers/verificationController').verifyAction);
 router.get('/my', auth, actionsController.getMyActions);
 router.get('/limits', auth, actionsController.getLimits);
 

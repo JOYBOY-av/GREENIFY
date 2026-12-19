@@ -56,7 +56,7 @@ exports.getAllUsers = async (req, res) => {
       SELECT u.id, u.name, u.email, u.college, u.role, u.created_at,
         COALESCE(SUM(COALESCE(ua.earned_points, at.points)), 0) AS total_points
       FROM users u
-      LEFT JOIN user_actions ua ON ua.user_id = u.id
+      LEFT JOIN user_actions ua ON ua.user_id = u.id AND ua.status = 'verified'
       LEFT JOIN action_types at ON at.id = ua.action_type_id
       GROUP BY u.id
       ORDER BY u.created_at DESC

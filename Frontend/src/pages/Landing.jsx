@@ -1,6 +1,6 @@
-import { useContext } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform, useSpring, useMotionTemplate } from 'framer-motion';
+import { motion, useMotionValue, useTransform, useReducedMotion } from 'framer-motion';
 import { AuthContext } from '../context/AuthContext';
 
 const LeafIcon = ({ className }) => (
@@ -111,102 +111,83 @@ const RealisticLeafPaths = ({ fillId, isDark }) => (
   </>
 );
 
-const AnimatedLeaf = ({ leaf, smoothProgress, i }) => {
-  const leafScale = useTransform(smoothProgress, [leaf.startDraw, Math.min(1, leaf.startDraw + 0.05)], [0, leaf.scale]);
-  const leafOpacity = useTransform(smoothProgress, [leaf.startDraw, Math.min(1, leaf.startDraw + 0.05)], [0, 1]);
-  const transform = useMotionTemplate`translate(${leaf.x}px, ${leaf.y}px) rotate(${leaf.rot}deg) scale(${leafScale})`;
-  
+const VineBranch = ({ branch, progress }) => {
+  const { x, y, endX, endY, start, rotation, scale } = branch;
+  const length = useTransform(progress, [start, start + 0.028], [0, 1]);
+  const growth = useTransform(progress, [start + 0.028, start + 0.045], [0, scale]);
+
   return (
-    <motion.g style={{ transform, opacity: leafOpacity }}>
-      <g transform="translate(-50, -140)">
-        <RealisticLeafPaths fillId={i} isDark={i % 2 === 0} />
+    <g>
+      <motion.path
+        d={`M ${x} ${y} Q ${endX - Math.sign(endX - x) * 55} ${y}, ${endX} ${endY}`}
+        fill="none" stroke="#10b981" strokeWidth="8" strokeLinecap="round"
+        style={{ pathLength: length }}
+      />
+      <g transform={`translate(${endX} ${endY})`}>
+        <g transform={`scale(1 ${branch.aspect}) rotate(${rotation})`}>
+          <motion.g style={{ scale: growth, originX: 0.5, originY: 1 }}>
+            <g transform="translate(-50 -140)">
+              <RealisticLeafPaths fillId={start} isDark={endX < x} />
+            </g>
+          </motion.g>
+        </g>
       </g>
-    </motion.g>
+    </g>
   );
 };
 
 const ScrollyTellingVine = () => {
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, { stiffness: 40, damping: 20 });
+  const vine = useRef(null);
+  const stem = useRef(null);
+  const progress = useMotionValue(0);
+  const reducedMotion = useReducedMotion();
+  const [branches, setBranches] = useState([]);
 
-  const branches = [
-    { path: "M 580 200 Q 750 180, 800 250", range: [0.04, 0.10] },
-    { path: "M 550 350 Q 800 380, 850 500", range: [0.07, 0.13] },
-    { path: "M 500 500 Q 200 550, 150 700", range: [0.10, 0.16] },
-    { path: "M 430 650 Q 200 620, 150 550", range: [0.13, 0.19] },
-    { path: "M 450 800 Q 200 850, 150 1000", range: [0.16, 0.22] },
-    { path: "M 500 950 Q 750 900, 800 850", range: [0.19, 0.25] },
-    { path: "M 570 1150 Q 800 1180, 850 1300", range: [0.23, 0.29] },
-    { path: "M 580 1300 Q 850 1350, 900 1500", range: [0.26, 0.32] },
-    { path: "M 500 1500 Q 250 1550, 200 1700", range: [0.30, 0.36] },
-    { path: "M 430 1650 Q 150 1620, 100 1550", range: [0.33, 0.39] },
-    { path: "M 450 1800 Q 200 1850, 150 2000", range: [0.36, 0.42] },
-    { path: "M 500 1950 Q 750 1900, 800 1850", range: [0.39, 0.45] },
-    { path: "M 570 2150 Q 800 2180, 850 2300", range: [0.43, 0.49] },
-    { path: "M 580 2300 Q 850 2350, 900 2500", range: [0.46, 0.52] },
-    { path: "M 500 2500 Q 250 2550, 200 2700", range: [0.50, 0.56] },
-    { path: "M 430 2650 Q 150 2620, 100 2550", range: [0.53, 0.59] },
-    { path: "M 450 2800 Q 200 2850, 150 3000", range: [0.56, 0.62] },
-    { path: "M 500 2950 Q 750 2900, 800 2850", range: [0.59, 0.65] },
-    { path: "M 570 3150 Q 800 3180, 850 3300", range: [0.63, 0.69] },
-    { path: "M 580 3300 Q 850 3350, 900 3500", range: [0.66, 0.72] },
-    { path: "M 500 3500 Q 250 3550, 200 3700", range: [0.70, 0.76] },
-    { path: "M 430 3650 Q 150 3620, 100 3550", range: [0.73, 0.79] },
-    { path: "M 450 3800 Q 200 3850, 150 4000", range: [0.76, 0.82] },
-    { path: "M 500 3950 Q 750 3900, 800 3850", range: [0.79, 0.85] },
-    { path: "M 570 4150 Q 800 4180, 850 4300", range: [0.83, 0.89] },
-    { path: "M 580 4300 Q 850 4350, 900 4500", range: [0.86, 0.92] },
-    { path: "M 500 4500 Q 250 4550, 200 4700", range: [0.90, 0.96] },
-  ];
+  useLayoutEffect(() => {
+    const svg = vine.current;
+    const path = stem.current;
+    const length = path.getTotalLength();
+    const aspect = Math.min(1, 5 * svg.clientWidth / svg.clientHeight);
+    setBranches(Array.from({ length: 27 }, (_, index) => {
+      const start = 0.04 + index * 0.033;
+      const { x, y } = path.getPointAtLength(length * start);
+      const side = index % 4 < 2 ? 1 : -1;
+      const down = index % 2 === 0;
+      return {
+        x, y, start, aspect,
+        endX: 500 + side * (down ? 310 : 365),
+        endY: y + (down ? 125 : -80),
+        rotation: side * (down ? 145 : 52),
+        scale: 0.75 + (index % 3) * 0.1
+      };
+    }));
 
-  const leaves = [
-
-    { x: 800, y: 250, rot: 140, scale: 0.8, startDraw: 0.10 },
-    { x: 850, y: 500, rot: 155, scale: 0.9, startDraw: 0.13 },
-    { x: 150, y: 700, rot: -160, scale: 0.7, startDraw: 0.16 },
-    { x: 150, y: 550, rot: -60, scale: 0.8, startDraw: 0.19 },
-    { x: 150, y: 1000, rot: -160, scale: 0.9, startDraw: 0.22 },
-    { x: 800, y: 850, rot: 45, scale: 0.8, startDraw: 0.25 },
-    { x: 850, y: 1300, rot: 140, scale: 0.9, startDraw: 0.29 },
-    { x: 900, y: 1500, rot: 155, scale: 0.8, startDraw: 0.32 },
-    { x: 200, y: 1700, rot: -160, scale: 1.0, startDraw: 0.36 },
-    { x: 100, y: 1550, rot: -60, scale: 0.7, startDraw: 0.39 },
-    { x: 150, y: 2000, rot: -160, scale: 0.9, startDraw: 0.42 },
-    { x: 800, y: 1850, rot: 45, scale: 0.8, startDraw: 0.45 },
-    { x: 850, y: 2300, rot: 140, scale: 1.1, startDraw: 0.49 },
-    { x: 900, y: 2500, rot: 155, scale: 0.8, startDraw: 0.52 },
-    { x: 200, y: 2700, rot: -160, scale: 0.9, startDraw: 0.56 },
-    { x: 100, y: 2550, rot: -60, scale: 0.7, startDraw: 0.59 },
-    { x: 150, y: 3000, rot: -160, scale: 1.0, startDraw: 0.62 },
-    { x: 800, y: 2850, rot: 45, scale: 0.8, startDraw: 0.65 },
-    { x: 850, y: 3300, rot: 140, scale: 0.9, startDraw: 0.69 },
-    { x: 900, y: 3500, rot: 155, scale: 1.0, startDraw: 0.72 },
-    { x: 200, y: 3700, rot: -160, scale: 0.8, startDraw: 0.76 },
-    { x: 100, y: 3550, rot: -60, scale: 0.7, startDraw: 0.79 },
-    { x: 150, y: 4000, rot: -160, scale: 0.9, startDraw: 0.82 },
-    { x: 800, y: 3850, rot: 45, scale: 0.8, startDraw: 0.85 },
-    { x: 850, y: 4300, rot: 140, scale: 1.0, startDraw: 0.89 },
-    { x: 900, y: 4500, rot: 155, scale: 0.8, startDraw: 0.92 },
-    { x: 200, y: 4700, rot: -160, scale: 0.9, startDraw: 0.96 },
-
-    { x: 550, y: 100, rot: 135, scale: 0.6, startDraw: 0.02 },
-    { x: 550, y: 300, rot: -135, scale: 0.7, startDraw: 0.06 },
-    { x: 500, y: 500, rot: -135, scale: 0.5, startDraw: 0.10 },
-    { x: 450, y: 700, rot: -135, scale: 0.8, startDraw: 0.14 },
-    { x: 450, y: 900, rot: 135, scale: 0.7, startDraw: 0.18 },
-    { x: 550, y: 1100, rot: 135, scale: 0.6, startDraw: 0.22 },
-    { x: 550, y: 1400, rot: -135, scale: 0.8, startDraw: 0.28 },
-    { x: 450, y: 1800, rot: 135, scale: 0.7, startDraw: 0.36 },
-    { x: 550, y: 2200, rot: -135, scale: 0.8, startDraw: 0.44 },
-    { x: 450, y: 2600, rot: 135, scale: 0.7, startDraw: 0.52 },
-    { x: 550, y: 3000, rot: -135, scale: 0.6, startDraw: 0.60 },
-    { x: 450, y: 3400, rot: 135, scale: 0.7, startDraw: 0.68 },
-    { x: 550, y: 4100, rot: -135, scale: 0.8, startDraw: 0.82 },
-  ];
+    const update = () => {
+      const { top, height, bottom } = svg.getBoundingClientRect();
+      const viewport = window.innerHeight;
+      const finish = Math.max(0, 1 - (bottom - viewport) / (viewport * 0.5));
+      const target = viewport * (0.7 + 0.3 * finish);
+      progress.set(reducedMotion ? 1 : Math.min(1, Math.max(0, (target - top) / height)));
+    };
+    update();
+    const observer = new ResizeObserver(() => {
+      const ratio = Math.min(1, 5 * svg.clientWidth / svg.clientHeight);
+      setBranches(items => items.map(item => ({ ...item, aspect: ratio })));
+      update();
+    });
+    observer.observe(svg);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [progress, reducedMotion]);
 
   return (
     <div className="absolute inset-0 w-full pointer-events-none z-0" style={{ height: '100%' }}>
-      <svg className="w-full h-full" viewBox="0 0 1000 5000" preserveAspectRatio="xMidYMin slice">
+      <svg ref={vine} aria-hidden="true" className="w-full h-full" viewBox="0 0 1000 5000" preserveAspectRatio="none">
         <defs>
           <linearGradient id="main-vine-grad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#10b981" />
@@ -221,31 +202,18 @@ const ScrollyTellingVine = () => {
         </defs>
 
         <motion.path
+          ref={stem}
           d="M 500 0 Q 700 250, 500 500 T 500 1000 T 500 1500 T 500 2000 T 500 2500 T 500 3000 T 500 3500 T 500 4000 T 500 4500 T 500 5000"
           fill="none"
           stroke="url(#main-vine-grad)"
           strokeWidth="14"
           strokeLinecap="round"
-          style={{ pathLength: smoothProgress }}
+          style={{ pathLength: progress }}
           filter="url(#vine-glow)"
         />
 
-        {branches.map((branch, i) => (
-          <motion.path
-            key={`branch-${i}`}
-            d={branch.path}
-            fill="none"
-            stroke="#10b981"
-            strokeWidth="8"
-            strokeLinecap="round"
-            style={{ 
-              pathLength: useTransform(smoothProgress, branch.range, [0, 1]) 
-            }}
-          />
-        ))}
-
-        {leaves.map((leaf, i) => (
-          <AnimatedLeaf key={`leaf-${i}`} leaf={leaf} smoothProgress={smoothProgress} i={i} />
+        {branches.map(branch => (
+          <VineBranch key={branch.start} branch={branch} progress={progress} />
         ))}
       </svg>
     </div>
