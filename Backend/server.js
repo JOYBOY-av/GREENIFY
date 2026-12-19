@@ -33,7 +33,21 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '5mb' }));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.get('/uploads/:filename', require('./middleware/auth'), async (req, res) => {
+  const { filename } = req.params;
+  if (!/^[\w.-]+$/.test(filename)) return res.sendStatus(404);
+  try {
+    const result = await require('./db').query(`
+      SELECT 1 FROM user_actions a JOIN users u ON u.id = $1
+      WHERE a.proof_url = $2 AND (a.user_id = u.id OR u.role = 'admin')
+    `, [req.user.id, '/uploads/' + filename]);
+    if (!result.rowCount) return res.sendStatus(404);
+    res.set('Cache-Control', 'private, no-store');
+    res.download(path.join(__dirname, 'uploads', filename));
+  } catch {
+    res.sendStatus(500);
+  }
+});
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

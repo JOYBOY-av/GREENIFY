@@ -59,7 +59,14 @@ Respond ONLY with valid JSON using exactly this structure, with no markdown form
     const responseText = result.response.text();
     
     const jsonString = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
-    return JSON.parse(jsonString);
+    const resultData = JSON.parse(jsonString);
+    const { confidence_score, is_screen_photo, is_stock_photo, explanation } = resultData;
+    if (!Number.isFinite(confidence_score) || confidence_score < 0 || confidence_score > 100 ||
+        typeof is_screen_photo !== 'boolean' || typeof is_stock_photo !== 'boolean' ||
+        typeof explanation !== 'string' || !explanation.trim()) {
+      throw new Error('Invalid verification result');
+    }
+    return { confidence_score: Math.round(confidence_score), is_screen_photo, is_stock_photo, explanation };
 
   } catch (err) {
     console.error('AI Verification Error:', err);
