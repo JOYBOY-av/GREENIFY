@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useMotionValue, useTransform, useReducedMotion } from 'framer-motion';
+import "./Landing.css";
+import { MotionConfig, motion, useMotionValue, useTransform, useReducedMotion } from 'framer-motion';
 import { AuthContext } from '../context/AuthContext';
 
 const LeafIcon = ({ className }) => (
@@ -25,27 +26,27 @@ const LeaderboardIcon = ({ className }) => (
   </svg>
 );
 
-const EarthIllustration = () => (
+const EarthIllustration = ({ still }) => (
   <motion.div
-    animate={{ rotate: 360 }}
+    animate={still ? undefined : { rotate: 360 }}
     transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
     className="relative w-64 h-64 md:w-96 md:h-96"
   >
-    <div className="absolute inset-0 bg-emerald-500 rounded-full opacity-20 blur-3xl animate-pulse"></div>
+    <div className="absolute inset-0 bg-emerald-500 rounded-full opacity-20 blur-3xl md:motion-safe:animate-pulse"></div>
     <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-2xl">
       <circle cx="100" cy="100" r="90" fill="#f0fdf4" stroke="#10b981" strokeWidth="2" />
       <motion.path
         d="M60 40 Q 100 20 140 40 Q 180 80 140 120 Q 100 160 60 120 Q 20 80 60 40"
         fill="#10b981"
         opacity="0.6"
-        animate={{ scale: [1, 1.05, 1], rotate: [0, 5, 0] }}
+        animate={still ? undefined : { scale: [1, 1.05, 1], rotate: [0, 5, 0] }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.path
         d="M100 80 Q 130 60 160 100 Q 130 140 100 120 Q 70 140 40 100 Q 70 60 100 80"
         fill="#059669"
         opacity="0.4"
-        animate={{ scale: [1, 1.1, 1], rotate: [0, -5, 0] }}
+        animate={still ? undefined : { scale: [1, 1.1, 1], rotate: [0, -5, 0] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 1 }}
       />
     </svg>
@@ -111,10 +112,50 @@ const RealisticLeafPaths = ({ fillId, isDark }) => (
   </>
 );
 
+const Plant = ({ mature = false }) => {
+  const reducedMotion = useReducedMotion();
+  const leaves = mature
+    ? [[153, -65, 0.67], [137, 64, 0.7], [108, -48, 0.58], [89, 55, 0.55], [64, -25, 0.42], [58, 28, 0.36]]
+    : [[150, -57, 0.61], [146, 48, 0.72]];
+
+  return (
+    <motion.svg
+      aria-hidden="true"
+      viewBox={mature ? '0 0 220 210' : '0 64 220 146'}
+      className={mature ? 'mx-auto w-36 md:w-48 mb-5' : 'mx-auto w-20 mb-2'}
+      initial={reducedMotion ? "grown" : "seed"} whileInView="grown" viewport={{ once: true }}
+    >
+      <ellipse cx="110" cy="194" rx="51" ry="6" fill="#059669" opacity=".16" />
+      <motion.path
+        d={mature ? 'M110 192 V58' : 'M110 192 V146'}
+        stroke="#047857" strokeWidth="6" strokeLinecap="round"
+        variants={{ seed: { pathLength: 0 }, grown: { pathLength: 1 } }}
+        transition={{ duration: 0.55 }}
+      />
+      {leaves.map(([y, angle, size], index) => (
+        <g key={y} transform={`translate(110 ${y}) rotate(${angle}) scale(${size})`}>
+          <motion.g
+            variants={{ seed: { scale: 0 }, grown: { scale: 1 } }}
+            style={{ originX: 0.5, originY: 1 }}
+            transition={{ delay: 0.35 + index * 0.1, duration: 0.55, ease: 'easeOut' }}
+          >
+            <g className="greenify-breeze">
+              <g transform="translate(-50 -140)">
+                <RealisticLeafPaths fillId={`${mature ? 'plant' : 'sprout'}-${index}`} isDark={angle < 0} />
+              </g>
+            </g>
+          </motion.g>
+        </g>
+      ))}
+    </motion.svg>
+  );
+};
+
 const VineBranch = ({ branch, progress }) => {
   const { x, y, endX, endY, start, rotation, scale } = branch;
   const length = useTransform(progress, [start, start + 0.028], [0, 1]);
-  const growth = useTransform(progress, [start + 0.028, start + 0.045], [0, scale]);
+  const height = useTransform(progress, [start + 0.028, start + 0.044], [0, scale]);
+  const width = useTransform(progress, [start + 0.028, start + 0.039, start + 0.051], [0, scale * 0.32, scale]);
 
   return (
     <g>
@@ -125,9 +166,11 @@ const VineBranch = ({ branch, progress }) => {
       />
       <g transform={`translate(${endX} ${endY})`}>
         <g transform={`scale(1 ${branch.aspect}) rotate(${rotation})`}>
-          <motion.g style={{ scale: growth, originX: 0.5, originY: 1 }}>
-            <g transform="translate(-50 -140)">
-              <RealisticLeafPaths fillId={start} isDark={endX < x} />
+          <motion.g style={{ scaleX: width, scaleY: height, originX: 0.5, originY: 1 }}>
+            <g className="greenify-breeze" style={{ animationDelay: `${-start * 17}s` }}>
+              <g transform="translate(-50 -140)">
+                <RealisticLeafPaths fillId={start} isDark={endX < x} />
+              </g>
             </g>
           </motion.g>
         </g>
@@ -136,11 +179,11 @@ const VineBranch = ({ branch, progress }) => {
   );
 };
 
-const ScrollyTellingVine = () => {
+const ScrollyTellingVine = ({ compact, reducedMotion }) => {
   const vine = useRef(null);
   const stem = useRef(null);
   const progress = useMotionValue(0);
-  const reducedMotion = useReducedMotion();
+
   const [branches, setBranches] = useState([]);
 
   useLayoutEffect(() => {
@@ -148,8 +191,8 @@ const ScrollyTellingVine = () => {
     const path = stem.current;
     const length = path.getTotalLength();
     const aspect = Math.min(1, 5 * svg.clientWidth / svg.clientHeight);
-    setBranches(Array.from({ length: 27 }, (_, index) => {
-      const start = 0.04 + index * 0.033;
+    setBranches(Array.from({ length: compact ? 14 : 27 }, (_, index) => {
+      const start = 0.04 + index * (compact ? 0.066 : 0.033);
       const { x, y } = path.getPointAtLength(length * start);
       const side = index % 4 < 2 ? 1 : -1;
       const down = index % 2 === 0;
@@ -183,7 +226,7 @@ const ScrollyTellingVine = () => {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [progress, reducedMotion]);
+  }, [progress, reducedMotion, compact]);
 
   return (
     <div className="absolute inset-0 w-full pointer-events-none z-0" style={{ height: '100%' }}>
@@ -209,7 +252,7 @@ const ScrollyTellingVine = () => {
           strokeWidth="14"
           strokeLinecap="round"
           style={{ pathLength: progress }}
-          filter="url(#vine-glow)"
+          filter={compact ? undefined : "url(#vine-glow)"}
         />
 
         {branches.map(branch => (
@@ -222,12 +265,22 @@ const ScrollyTellingVine = () => {
 
 const Landing = () => {
   const { user } = useContext(AuthContext);
+  const reducedMotion = useReducedMotion();
+  const [compact, setCompact] = useState(() => window.innerWidth < 768);
+  useLayoutEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const sync = () => setCompact(media.matches);
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+  const still = compact || reducedMotion;
 
   return (
-    <div className="overflow-hidden font-sans relative">
+    <MotionConfig reducedMotion="user">
+    <div className="greenify-landing overflow-hidden font-sans relative">
       
 
-      <ScrollyTellingVine />
+      <ScrollyTellingVine compact={compact} reducedMotion={reducedMotion} />
 
       <section className="relative min-h-[90vh] flex items-center justify-center px-4 pt-20">
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
@@ -241,6 +294,7 @@ const Landing = () => {
           transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
           className="relative z-10 max-w-5xl mx-auto text-center"
         >
+          <Plant />
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -350,7 +404,7 @@ const Landing = () => {
             </div>
           </div>
           <div className="flex-1 flex justify-center mt-10 md:mt-0 relative z-10">
-            <EarthIllustration />
+            <EarthIllustration still={still} />
           </div>
         </div>
       </section>
@@ -367,7 +421,7 @@ const Landing = () => {
           <div className="flex-1 hidden md:flex justify-center">
             <div className="aspect-square w-[400px] bg-emerald-800/50 rounded-full border border-emerald-700 flex items-center justify-center relative">
               <motion.div
-                animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
+                animate={still ? undefined : { scale: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
                 transition={{ duration: 4, repeat: Infinity }}
                 className="absolute inset-0 bg-emerald-500 rounded-full blur-[80px]"
               ></motion.div>
@@ -449,6 +503,7 @@ const Landing = () => {
           <div className="absolute top-0 left-0 w-32 h-32 bg-emerald-300/40 rounded-full blur-3xl"></div>
           <div className="absolute bottom-0 right-0 w-48 h-48 bg-emerald-300/40 rounded-full blur-3xl"></div>
 
+          <Plant mature />
           <h2 className="text-4xl md:text-7xl font-black text-gray-900 mb-8 leading-tight relative z-10">Start Making an<br />Impact Today</h2>
           <p className="text-lg md:text-2xl text-gray-800 font-medium mb-12 max-w-2xl mx-auto relative z-10">
             Ready to turn your sustainability journey into a rewarding experience? The planet is waiting.
@@ -485,6 +540,7 @@ const Landing = () => {
         <p className="font-medium">© 2026 Greenify. Cultivating a sustainable future, one action at a time.</p>
       </footer>
     </div>
+    </MotionConfig>
   );
 };
 

@@ -1,0 +1,20 @@
+@keyframes greenify-breeze {
+  0%, 100% { transform: rotate(-2deg); }
+  45% { transform: rotate(2.5deg); }
+  75% { transform: rotate(-0.5deg); }
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .greenify-breeze {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: greenify-breeze 6.5s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greenify-landing * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
