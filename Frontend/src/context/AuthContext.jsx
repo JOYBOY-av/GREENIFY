@@ -9,21 +9,16 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const checkUser = async () => {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('adminToken');
+      localStorage.removeItem('adminToken');
+      localStorage.removeItem('adminUser');
       if (token) {
+        localStorage.setItem('token', token);
         try {
           const res = await api.get('/auth/me');
-          setUser(res.data);
-          
-          if (res.data.role === 'admin') {
-            localStorage.setItem('adminToken', token);
-            localStorage.setItem('adminUser', JSON.stringify(res.data));
-          }
-        } catch (err) {
-          console.error('Invalid token', err);
-          localStorage.removeItem('token');
-          localStorage.removeItem('adminToken');
-          localStorage.removeItem('adminUser');
+          if (localStorage.getItem('token') === token) setUser(res.data);
+        } catch {
+          if (localStorage.getItem('token') === token) localStorage.removeItem('token');
         }
       }
       setLoading(false);
@@ -34,17 +29,10 @@ export const AuthProvider = ({ children }) => {
   const login = (token, userData) => {
     localStorage.setItem('token', token);
     setUser(userData);
-    
-    if (userData?.role === 'admin') {
-      localStorage.setItem('adminToken', token);
-      localStorage.setItem('adminUser', JSON.stringify(userData));
-    }
   };
 
   const logout = () => {
     localStorage.removeItem('token');
-    localStorage.removeItem('adminToken');
-    localStorage.removeItem('adminUser');
     setUser(null);
   };
 
